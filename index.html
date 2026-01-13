@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>今日干饭转盘</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #E0F7FF 0%, #FFE6EA 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        /* 配置界面 */
+        #config-screen {
+            padding: 40px;
+        }
+
+        .config-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .config-header h1 {
+            font-size: 28px;
+            color: #6A9FB5;
+            margin-bottom: 10px;
+        }
+
+        .config-header p {
+            color: #888;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 16px;
+            color: #555;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .title-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 18px;
+            border: 2px solid #E0F7FF;
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .title-input:focus {
+            border-color: #6A9FB5;
+            box-shadow: 0 0 0 3px rgba(106,159,181,0.2);
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .option-item {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .option-input {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 15px;
+            border: 2px solid #E0F7FF;
+            border-radius: 10px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .option-input:focus {
+            border-color: #6A9FB5;
+        }
+
+        .color-picker {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        .color-input {
+            width: 50px;
+            height: 40px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: none;
+        }
+
+        .color-hex {
+            font-size: 12px;
+            color: #888;
+            width: 70px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #6A9FB5 0%, #6AB5B5 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #6A9B6A 0%, #6AB586 100%);
+            color: white;
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #E0F7FF 0%, #E8EEF2 100%);
+            color: #6A7B8B;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #FFE8EA 0%, #FFE6EA 100%);
+            color: #B56A7B;
+        }
+
+        /* 游玩界面 */
+        #game-screen {
+            padding: 40px;
+            display: none;
+        }
+
+        .game-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .game-title {
+            font-size: 32px;
+            color: #6A9FB5;
+            margin-bottom: 20px;
+        }
+
+        .wheel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .wheel-wrapper {
+            position: relative;
+            width: 350px;
+            height: 350px;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #6A9FB5;
+            z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            box-shadow: 0 0 0 8px #E0F7FF, 0 0 0 12px #6A9FB5;
+            overflow: hidden;
+        }
+
+        .wheel svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .sector-path {
+            stroke: rgba(255,255,255,0.5);
+            stroke-width: 2;
+            transition: filter 0.3s;
+        }
+
+        .sector-path:hover {
+            filter: brightness(1.1);
+        }
+
+        .sector-text {
+            font-size: 14px;
+            font-weight: bold;
+            text-anchor: middle;
+            pointer-events: none;
+        }
+
+        .sector-icon {
+            font-size: 22px;
+            text-anchor: middle;
+        }
+
+        .result-box {
+            background: linear-gradient(135deg, #E0F7FF 0%, #FFE8EA 100%);
+            border-radius: 15px;
+            padding: 20px 40px;
+            text-align: center;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 3px dashed #6A9FB5;
+        }
+
+        .result-text {
+            font-size: 20px;
+            color: #6A9FB5;
+            font-weight: bold;
+        }
+
+        .result-highlight {
+            font-size: 24px;
+            color: #D86F86;
+        }
+
+        .game-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-large {
+            padding: 18px 40px;
+            font-size: 18px;
+        }
+
+        .edit-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        /* 错误提示 */
+        .error-msg {
+            color: #D86F86;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-msg.show {
+            display: block;
+        }
+
+        /* 高亮效果 */
+        .highlight-glow {
+            filter: brightness(1.2) drop-shadow(0 0 10px rgba(224,247,255,0.8));
+        }
+
+        /* 响应式 */
+        @media (max-width: 600px) {
+            .container {
+                border-radius: 0;
+            }
+
+            #config-screen, #game-screen {
+                padding: 20px;
+            }
+
+            .wheel-wrapper {
+                width: 280px;
+                height: 280px;
+            }
+
+            .wheel svg {
+                width: 280px;
+                height: 280px;
+            }
+
+            .btn-group {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .sector-text {
+                font-size: 11px;
+            }
+
+            .sector-icon {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 配置界面 -->
+        <div id="config-screen">
+            <div class="config-header">
+                <h1>🍽️ 今日干饭转盘 ✨</h1>
+                <p>自定义你的美食选择，让转盘帮你决定！</p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">转盘标题</label>
+                <input type="text" id="title-input" class="title-input" placeholder="今日干饭转盘" value="今日干饭转盘">
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">选项列表（2-10个）</label>
+                <div class="options-list" id="options-list"></div>
+            </div>
+
+            <div class="error-msg" id="error-msg"></div>
+
+            <div class="btn-group">
+                <button class="btn btn-primary btn-large" id="generate-btn">
+                    ▶️ 生成转盘
+                </button>
+                <button class="btn btn-success" id="save-btn">
+                    💾 保存转盘
+                </button>
+                <button class="btn btn-danger" id="reset-config-btn">
+                    🔄 重置配置
+                </button>
+            </div>
+        </div>
+
+        <!-- 游玩界面 -->
+        <div id="game-screen">
+            <button class="btn btn-secondary edit-btn" id="edit-btn">✏️ 修改转盘</button>
+
+            <div class="game-header">
+                <h1 class="game-title" id="game-title">今日干饭转盘</h1>
+            </div>
+
+            <div class="wheel-container">
+                <div class="wheel-wrapper">
+                    <div class="pointer"></div>
+                    <div class="wheel" id="wheel"></div>
+                </div>
+
+                <div class="result-box">
+                    <div class="result-text" id="result-text">点击开始，让转盘帮你决定！</div>
+                </div>
+
+                <div class="game-controls">
+                    <button class="btn btn-primary btn-large" id="spin-btn">▶️ 开始转盘</button>
+                    <button class="btn btn-secondary" id="reset-game-btn">🔄 重置转盘</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 全局变量 ====================
+        const PRESET_COLORS = [
+            { bg: '#FFE6EA', text: '#D86F86' },
+            { bg: '#E0F7FF', text: '#6A9FB5' },
+            { bg: '#E8F8E8', text: '#6A9B6A' },
+            { bg: '#F5E6FF', text: '#9B6A9B' },
+            { bg: '#FFF9E8', text: '#B59B6A' },
+            { bg: '#FFE8D8', text: '#B5866A' },
+            { bg: '#E0FFFA', text: '#6AB5B5' },
+            { bg: '#E8EEF2', text: '#6A7B8B' },
+            { bg: '#FFE8EA', text: '#B56A7B' },
+            { bg: '#D8F8E8', text: '#6AB586' }
+        ];
+
+        const FOOD_ICONS = ['🍜', '🍔', '🍣', '🍕', '🍗', '🍟', '🍝', '🍛', '🥘', '🍲'];
+
+        // 应用状态
+        let appState = {
+            title: '今日干饭转盘',
+            options: [
+                { text: '火锅', color: PRESET_COLORS[0] },
+                { text: '烤肉', color: PRESET_COLORS[1] }
+            ],
+            isRotating: false,
+            currentRotation: 0,
+            selectedIndex: -1
+        };
+
+        // ==================== DOM 元素 ====================
+        const configScreen = document.getElementById('config-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const titleInput = document.getElementById('title-input');
+        const optionsList = document.getElementById('options-list');
+        const errorMsg = document.getElementById('error-msg');
+        const generateBtn = document.getElementById('generate-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const resetConfigBtn = document.getElementById('reset-config-btn');
+        const gameTitle = document.getElementById('game-title');
+        const wheel = document.getElementById('wheel');
+        const resultText = document.getElementById('result-text');
+        const spinBtn = document.getElementById('spin-btn');
+        const resetGameBtn = document.getElementById('reset-game-btn');
+        const editBtn = document.getElementById('edit-btn');
+
+        // ==================== 初始化 ====================
+        function init() {
+            renderOptionsList();
+            loadSavedConfig();
+            bindEvents();
+        }
+
+        // 加载保存的配置
+        function loadSavedConfig() {
+            if (window.SAVED_CONFIG) {
+                appState = window.SAVED_CONFIG;
+                appState.isRotating = false;
+                appState.currentRotation = 0;
+                appState.selectedIndex = -1;
+                titleInput.value = appState.title;
+                renderOptionsList();
+                showGameScreen();
+            }
+        }
+
+        // ==================== 选项列表渲染 ====================
+        function renderOptionsList() {
+            optionsList.innerHTML = '';
+
+            for (let i = 0; i < 10; i++) {
+                const option = appState.options[i] || { text: '', color: PRESET_COLORS[i] };
+
+                const item = document.createElement('div');
+                item.className = 'option-item';
+                item.innerHTML = `
+                    <span style="font-size: 20px;">${i < 2 ? '🍽️' : ''}</span>
+                    <input type="text" class="option-input" placeholder="选项 ${i + 1}" value="${option.text}" data-index="${i}">
+                    <div class="color-picker">
+                        <input type="color" class="color-input bg-color" value="${option.color.bg}" data-index="${i}" data-type="bg">
+                        <input type="color" class="color-input text-color" value="${option.color.text}" data-index="${i}" data-type="text">
+                    </div>
+                `;
+                optionsList.appendChild(item);
+            }
+
+            // 绑定输入事件
+            document.querySelectorAll('.option-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    if (!appState.options[index]) {
+                        appState.options[index] = { text: '', color: PRESET_COLORS[index] };
+                    }
+                    appState.options[index].text = e.target.value;
+                });
+            });
+
+            // 绑定颜色选择事件
+            document.querySelectorAll('.color-input').forEach(input => {
+                input.addEventListener('input', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    const type = e.target.dataset.type;
+                    if (!appState.options[index]) {
+                        appState.options[index] = { text: '', color: { ...PRESET_COLORS[index] } };
+                    }
+                    appState.options[index].color[type] = e.target.value;
+                });
+            });
+        }
+
+        // ==================== 页面切换 ====================
+        function showGameScreen() {
+            configScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+            gameTitle.textContent = appState.title;
+            renderWheel();
+            document.title = appState.title;
+        }
+
+        function showConfigScreen() {
+            gameScreen.style.display = 'none';
+            configScreen.style.display = 'block';
+            titleInput.value = appState.title;
+            renderOptionsList();
+            document.title = '今日干饭转盘 - 配置';
+        }
+
+        // ==================== 转盘渲染 ====================
+        function renderWheel() {
+            const validOptions = getValidOptions();
+            if (validOptions.length < 2) return;
+
+            wheel.innerHTML = '';
+            const wrapper = document.querySelector('.wheel-wrapper');
+            const size = wrapper.offsetWidth;
+            const center = size / 2;
+            const radius = size / 2;
+
+            // 创建 SVG
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+            svg.setAttribute('width', '100%');
+            svg.setAttribute('height', '100%');
+
+            const sectorAngle = 360 / validOptions.length;
+
+            validOptions.forEach((option, index) => {
+                const startAngle = index * sectorAngle;
+                const endAngle = (index + 1) * sectorAngle;
+
+                // 计算扇形路径
+                const startRad = (startAngle * Math.PI) / 180;
+                const endRad = (endAngle * Math.PI) / 180;
+
+                const x1 = center + radius * Math.cos(startRad);
+                const y1 = center + radius * Math.sin(startRad);
+                const x2 = center + radius * Math.cos(endRad);
+                const y2 = center + radius * Math.sin(endRad);
+
+                // SVG 路径：从圆心到起点，画弧到终点，回到圆心
+                const largeArcFlag = sectorAngle > 180 ? 1 : 0;
+                const pathData = `M ${center} ${center} L ${x1} ${y1} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2} ${y2} Z`;
+
+                // 创建扇形路径
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', pathData);
+                path.setAttribute('fill', option.color.bg);
+                path.setAttribute('class', 'sector-path');
+                svg.appendChild(path);
+
+                // 计算文字位置（扇形中心）
+                const textAngle = ((startAngle + endAngle) / 2 * Math.PI) / 180;
+                const textRadius = radius * 0.65;
+                const textX = center + textRadius * Math.cos(textAngle);
+                const textY = center + textRadius * Math.sin(textAngle);
+
+                // 创建图标文字
+                const icon = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                icon.setAttribute('x', textX);
+                icon.setAttribute('y', textY - 8);
+                icon.setAttribute('class', 'sector-icon');
+                icon.setAttribute('fill', option.color.text);
+                icon.textContent = FOOD_ICONS[index % FOOD_ICONS.length];
+                svg.appendChild(icon);
+
+                // 创建选项文字
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('x', textX);
+                text.setAttribute('y', textY + 12);
+                text.setAttribute('class', 'sector-text');
+                text.setAttribute('fill', option.color.text);
+                text.textContent = option.text.length > 6 ? option.text.substring(0, 5) + '…' : option.text;
+                svg.appendChild(text);
+            });
+
+            wheel.appendChild(svg);
+        }
+
+        // ==================== 转盘旋转 ====================
+        function startSpin() {
+            if (appState.isRotating) return;
+
+            const validOptions = getValidOptions();
+            if (validOptions.length < 2) {
+                showError('至少需要2个选项才能开始转盘！');
+                return;
+            }
+
+            appState.isRotating = true;
+            spinBtn.innerHTML = '⏹️ 停止转盘';
+            spinBtn.classList.remove('btn-primary');
+            spinBtn.classList.add('btn-danger');
+            resetGameBtn.disabled = true;
+            editBtn.disabled = true;
+
+            // 计算随机角度
+            const sectorAngle = 360 / validOptions.length;
+            const randomIndex = Math.floor(Math.random() * validOptions.length);
+            appState.selectedIndex = randomIndex;
+
+            // 计算目标角度（指针指向正上方，需要调整）
+            const targetAngle = 360 * 5 + (360 - randomIndex * sectorAngle - sectorAngle / 2);
+            appState.currentRotation += targetAngle;
+
+            wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)';
+            wheel.style.transform = `rotate(${appState.currentRotation}deg)`;
+
+            // 4秒后自动停止
+            setTimeout(() => stopSpin(), 4000);
+        }
+
+        function stopSpin() {
+            if (!appState.isRotating) return;
+
+            wheel.style.transition = 'transform 0.5s ease-out';
+            wheel.style.transform = `rotate(${appState.currentRotation}deg)`;
+
+            setTimeout(() => {
+                appState.isRotating = false;
+                spinBtn.innerHTML = '▶️ 开始转盘';
+                spinBtn.classList.remove('btn-danger');
+                spinBtn.classList.add('btn-primary');
+                resetGameBtn.disabled = false;
+                editBtn.disabled = false;
+
+                // 显示结果
+                const validOptions = getValidOptions();
+                const selectedOption = validOptions[appState.selectedIndex];
+                resultText.innerHTML = `🍴 恭喜选中：<span class="result-highlight">${selectedOption.text}</span>`;
+            }, 500);
+        }
+
+        function resetWheel() {
+            if (appState.isRotating) return;
+
+            wheel.style.transition = 'transform 1s ease-out';
+            appState.currentRotation = 0;
+            wheel.style.transform = 'rotate(0deg)';
+        }
+
+        // ==================== 保存功能 ====================
+        function saveWheel() {
+            const config = {
+                title: titleInput.value.trim() || '今日干饭转盘',
+                options: getValidOptions()
+            };
+
+            if (config.options.length < 2) {
+                showError('至少需要2个选项才能保存转盘！');
+                return;
+            }
+
+            // 生成完整的 HTML 文件
+            const htmlContent = generateSavedHTML(config);
+
+            // 触发下载
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${config.title} - 干饭转盘.html`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            hideError();
+        }
+
+        function generateSavedHTML(config) {
+            const configStr = JSON.stringify(config);
+            return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${config.title}</title>
+    <style>${document.querySelector('style').textContent}</style>
+</head>
+<body>
+    <div class="container">
+        <div id="config-screen" style="padding: 40px;">
+            <div class="config-header">
+                <h1>🍽️ ${config.title} ✨</h1>
+                <p>自定义你的美食选择，让转盘帮你决定！</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label">转盘标题</label>
+                <input type="text" id="title-input" class="title-input" value="${config.title}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">选项列表（2-10个）</label>
+                <div class="options-list" id="options-list"></div>
+            </div>
+            <div class="error-msg" id="error-msg"></div>
+            <div class="btn-group">
+                <button class="btn btn-primary btn-large" id="generate-btn">▶️ 生成转盘</button>
+                <button class="btn btn-success" id="save-btn">💾 保存转盘</button>
+                <button class="btn btn-danger" id="reset-config-btn">🔄 重置配置</button>
+            </div>
+        </div>
+        <div id="game-screen" style="padding: 40px; display: none;">
+            <button class="btn btn-secondary edit-btn" id="edit-btn">✏️ 修改转盘</button>
+            <div class="game-header">
+                <h1 class="game-title" id="game-title">${config.title}</h1>
+            </div>
+            <div class="wheel-container">
+                <div class="wheel-wrapper">
+                    <div class="pointer"></div>
+                    <div class="wheel" id="wheel"></div>
+                </div>
+                <div class="result-box">
+                    <div class="result-text" id="result-text">点击开始，让转盘帮你决定！</div>
+                </div>
+                <div class="game-controls">
+                    <button class="btn btn-primary btn-large" id="spin-btn">▶️ 开始转盘</button>
+                    <button class="btn btn-secondary" id="reset-game-btn">🔄 重置转盘</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        const PRESET_COLORS = ${JSON.stringify(PRESET_COLORS)};
+        const FOOD_ICONS = ${JSON.stringify(FOOD_ICONS)};
+        window.SAVED_CONFIG = ${configStr};
+        ${document.querySelector('script').textContent}
+    <\/script>
+</body>
+</html>`;
+        }
+
+        // ==================== 工具函数 ====================
+        function getValidOptions() {
+            return appState.options.filter(opt => opt && opt.text.trim());
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.classList.add('show');
+            setTimeout(() => {
+                errorMsg.classList.remove('show');
+            }, 3000);
+        }
+
+        function hideError() {
+            errorMsg.classList.remove('show');
+        }
+
+        // ==================== 事件绑定 ====================
+        function bindEvents() {
+            // 标题输入实时预览
+            titleInput.addEventListener('input', (e) => {
+                appState.title = e.target.value.trim() || '今日干饭转盘';
+            });
+
+            // 生成转盘
+            generateBtn.addEventListener('click', () => {
+                const validOptions = getValidOptions();
+                if (validOptions.length < 2) {
+                    showError('至少需要2个选项才能生成转盘！');
+                    return;
+                }
+                appState.title = titleInput.value.trim() || '今日干饭转盘';
+                appState.options = validOptions;
+                hideError();
+                showGameScreen();
+            });
+
+            // 保存转盘
+            saveBtn.addEventListener('click', saveWheel);
+
+            // 重置配置
+            resetConfigBtn.addEventListener('click', () => {
+                appState = {
+                    title: '今日干饭转盘',
+                    options: [
+                        { text: '火锅', color: PRESET_COLORS[0] },
+                        { text: '烤肉', color: PRESET_COLORS[1] }
+                    ],
+                    isRotating: false,
+                    currentRotation: 0,
+                    selectedIndex: -1
+                };
+                titleInput.value = appState.title;
+                renderOptionsList();
+                hideError();
+            });
+
+            // 开始/停止转盘
+            spinBtn.addEventListener('click', () => {
+                if (appState.isRotating) {
+                    stopSpin();
+                } else {
+                    startSpin();
+                }
+            });
+
+            // 重置转盘
+            resetGameBtn.addEventListener('click', resetWheel);
+
+            // 修改转盘
+            editBtn.addEventListener('click', showConfigScreen);
+        }
+
+        // 启动应用
+        init();
+    </script>
+</body>
+</html>
